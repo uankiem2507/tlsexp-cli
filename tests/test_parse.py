@@ -25,6 +25,10 @@ class ParseHostLineTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             tlsexp.parse_host_line('pypi.org:https')
 
+    def test_port_out_of_range_raises(self):
+        with self.assertRaises(ValueError):
+            tlsexp.parse_host_line('pypi.org:70000')
+
 
 class LoadHostsTest(unittest.TestCase):
     def test_reads_hosts_file(self):
@@ -33,6 +37,13 @@ class LoadHostsTest(unittest.TestCase):
             path.write_text('# comment\npypi.org\n\ndocs.python.org:8443\n', encoding='utf-8')
             hosts = tlsexp.load_hosts(path)
         self.assertEqual(hosts, [tlsexp.Host('pypi.org', 443), tlsexp.Host('docs.python.org', 8443)])
+
+    def test_reports_line_number(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / 'hosts.txt'
+            path.write_text('pypi.org\npypi.org:0\n', encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'line 2'):
+                tlsexp.load_hosts(path)
 
 
 if __name__ == '__main__':
